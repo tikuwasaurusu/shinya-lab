@@ -1,0 +1,284 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>深夜の実験室</title>
+<meta name="claude:search" content="深夜の実験室に閉じ込められた主人公として、選択肢を選んで一夜を切り抜けるスマホ向けの短い脱出アドベンチャー。選択によって慎重・好奇心・行動力・優しさの4軸が変わり、8種類のエンディングで実験者タイプを診断する。結果は4軸バーとレア度で表示され、Xでシェアでき、到達したエンディングは図鑑に記録される。ノベルゲーム／分岐診断ゲーム。">
+<meta name="description" content="深夜の実験室に閉じ込められた夜、あなたはどう動く？ 選択で決まる実験者タイプ診断 #深夜の実験室">
+<meta property="og:title" content="深夜の実験室 ― 閉じ込められた夜">
+<meta property="og:description" content="停電した深夜の実験室で、あなたはどう動く？ 8種類のエンディングで実験者タイプを診断 #深夜の実験室">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://tikuwasaurusu.github.io/shinya-lab/">
+<meta property="og:image" content="https://tikuwasaurusu.github.io/shinya-lab/assets/ogp.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="深夜の実験室 ― 閉じ込められた夜">
+<meta name="twitter:description" content="停電した深夜の実験室で、あなたはどう動く？ 8種類のエンディングで実験者タイプを診断 #深夜の実験室">
+<meta name="twitter:image" content="https://tikuwasaurusu.github.io/shinya-lab/assets/ogp.jpg">
+<style>
+/* VOICE: 静かな深夜。少しの不安と、ちょっとした冒険心
+   IDEA: 一場面ずつめくる絵本型のノベル。上に場面の絵、下に本文と選択肢
+   PICTURE: 4:3の場面イラスト（GPT画像。無ければ場面ごとのグラデーション）
+   COLOUR and TYPE: 深い紺 #070b17、ミント #5ce6c2 と青 #6fa8ff のアクセント。システムフォント（CDN依存なし）
+   LAYOUT: 1カラム最大520px。絵→本文→選択肢の縦積み、結果は絵→診断→4軸→シェア */
+:root{--bg:#070b17;--panel:#0d1427;--line:#1f2a47;--ink:#e9eefb;--mute:#8d9abb;--mint:#5ce6c2;--blue:#6fa8ff}
+*{box-sizing:border-box;min-width:0}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.75 "Hiragino Sans","Hiragino Kaku Gothic ProN","Noto Sans JP","Yu Gothic UI","Meiryo",system-ui,sans-serif;
+ touch-action:manipulation;-webkit-tap-highlight-color:transparent;overscroll-behavior-y:none;min-height:100vh}
+body::before{content:"";position:fixed;inset:0;pointer-events:none;background:radial-gradient(70vmax 50vmax at 85% -10%,#15214a77,transparent 70%),radial-gradient(60vmax 40vmax at 0% 110%,#0b2e3a66,transparent 70%)}
+main{position:relative;max-width:520px;margin:0 auto;padding:max(12px,env(safe-area-inset-top)) 14px max(28px,env(safe-area-inset-bottom))}
+button{font:inherit;font-weight:700;color:var(--ink);border:0;border-radius:14px;cursor:pointer;-webkit-user-select:none;user-select:none;touch-action:manipulation}
+button:focus-visible{outline:2px solid var(--mint);outline-offset:2px}
+button:active{transform:scale(.98)}
+button:disabled{cursor:default}
+.view[hidden]{display:none}
+.view{animation:fade .45s ease both}
+@keyframes fade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+/* 場面の絵 */
+.pic{position:relative;aspect-ratio:4/3;border-radius:16px;overflow:hidden;border:1px solid var(--line);background:#0a1020;box-shadow:0 18px 40px #0008}
+.pic img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
+.ph{position:absolute;inset:0}
+.ph::after{content:attr(data-place);position:absolute;left:12px;bottom:10px;font-size:12px;color:#ffffff66;letter-spacing:.06em}
+.pic .clock{position:absolute;right:10px;top:8px;font:700 13px ui-monospace,Menlo,monospace;color:var(--mint);background:#050812aa;padding:2px 8px;border-radius:99px}
+/* 場面ごとのプレースホルダ */
+.ph-title{background:radial-gradient(18% 24% at 72% 26%,#f3f0d0 0 8%,#f3f0d044 9%,transparent 40%),linear-gradient(#0b1840 0 52%,#0a1230 52% 54%,#101a36 54%),#0b1840}
+.ph-blackout{background:radial-gradient(14% 18% at 46% 66%,#d8f0ff 0 6%,#6fa8ff55 14%,transparent 60%),linear-gradient(#03050c,#0a1020)}
+.ph-breaker{background:radial-gradient(40% 50% at 40% 45%,#ffe9a855,transparent 60%),repeating-linear-gradient(90deg,#1a2340 0 22px,#141b33 22px 26px),#0a1020}
+.ph-shelf{background:radial-gradient(30% 20% at 60% 70%,#5ce6c255,transparent 70%),repeating-linear-gradient(#0f1830 0 46px,#2a3660 46px 50px),#0a1020}
+.ph-notebook{background:radial-gradient(35% 28% at 50% 62%,#f6edd6 0 30%,#f6edd622 31%,transparent 60%),radial-gradient(60% 40% at 50% 30%,#2a3f7a55,transparent),#0a1020}
+.ph-fog{background:linear-gradient(transparent 55%,#dfe9ffaa 75%,#eef4ff 100%),linear-gradient(#0b1430,#101c40)}
+.ph-guard{background:radial-gradient(30% 60% at 78% 55%,#fff6c855,transparent 70%),linear-gradient(90deg,#060a16 0 30%,#0f1830 30%),#0a1020}
+.ph-final{background:radial-gradient(14% 10% at 50% 18%,#3dff9a 0 30%,#3dff9a33 40%,transparent 70%),repeating-linear-gradient(170deg,#0f1830 0 30px,#1a2546 30px 34px)}
+.ph-dawn{background:radial-gradient(60% 40% at 50% 100%,#ffb36b 0 20%,#ff7aa855 45%,transparent 70%),linear-gradient(#1b2b66,#4a4f9a 60%,#ff9e7a)}
+/* 本文 */
+.text{margin:16px 2px 14px;font-size:17px;line-height:1.85}
+.after{display:block;margin-bottom:10px;padding:8px 12px;border-left:3px solid var(--mint);background:#5ce6c210;color:#cfe9e3;font-size:15.5px;border-radius:0 10px 10px 0}
+.step{font-size:12.5px;color:var(--mute);margin:12px 2px 0;display:flex;justify-content:space-between}
+.choices{display:grid;gap:10px}
+.choice{width:100%;text-align:left;padding:14px 16px;min-height:56px;background:linear-gradient(#141e3b,#101833);border:1px solid #2a3866;font-size:16px;line-height:1.5;display:flex;align-items:center;gap:12px}
+.choice::before{content:"";width:8px;height:8px;flex:none;border-radius:50%;background:var(--mint);box-shadow:0 0 8px var(--mint)}
+.choice:not(:disabled):hover{border-color:var(--mint)}
+.choices.lock .choice{opacity:.55}
+/* タイトル */
+.ttl{text-align:center;margin:18px 0 6px}
+.ttl h1{font-size:clamp(34px,10vw,44px);line-height:1.15;margin:0;font-weight:900;letter-spacing:.04em;text-shadow:0 0 24px #6fa8ff66}
+.ttl p{margin:4px 0 0;color:var(--mute)}
+.lead{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:12px 16px;margin:14px 0;font-size:15px;color:#cdd5ea}
+.btn{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:54px;font-size:17px;text-decoration:none;border-radius:14px}
+.primary{color:#04201a;background:linear-gradient(90deg,var(--mint),var(--blue));box-shadow:0 0 26px #5ce6c255}
+.ghost{background:#18223f;border:1px solid var(--line)}
+.stack{display:grid;gap:10px}
+/* 結果 */
+.etag{margin:16px 0 0;color:var(--mute);font-size:13px;text-align:center}
+.ename{margin:2px 0 4px;text-align:center;font-size:clamp(26px,7.5vw,32px);line-height:1.3;font-weight:900;text-wrap:balance}
+.stars{text-align:center;font-size:20px;letter-spacing:.15em;color:#ffd34d;text-shadow:0 0 10px #ffd34d88}
+.stars i{font-style:normal;color:#ffffff22;text-shadow:none}
+.diag{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px 16px;margin:14px 0;font-size:16px}
+.axes{display:grid;gap:9px;margin:0 0 14px}
+.ax{display:grid;grid-template-columns:5em 1fr 2.2em;align-items:center;gap:10px;font-size:14px}
+.ax .tr{height:10px;border-radius:9px;background:#ffffff10;overflow:hidden}
+.ax .tr i{display:block;height:100%;border-radius:9px;width:0;transition:width .9s cubic-bezier(.2,.8,.2,1)}
+.ax b{text-align:right;font-family:ui-monospace,Menlo,monospace;font-size:14px}
+.odds{font-size:12.5px;color:var(--mute);text-align:center;margin:-4px 0 14px}
+.xbtn{background:#fff;color:#000}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+/* 図鑑 */
+.dex{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:14px 0}
+.dc{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:12px;min-height:96px}
+.dc .n{font-weight:900;font-size:15.5px;line-height:1.4}
+.dc .s{color:#ffd34d;font-size:13px;letter-spacing:.1em}
+.dc .d{color:var(--mute);font-size:12px;margin-top:2px}
+.dc.no{background:repeating-linear-gradient(135deg,#0b1122 0 10px,#0d1427 10px 20px)}
+.dc.no .n{color:#ffffff30;letter-spacing:.2em}
+.dc.no .s{color:#ffffff25}
+.dc.new{border-color:var(--mint);box-shadow:0 0 16px #5ce6c244}
+.count{display:flex;justify-content:space-between;align-items:baseline}
+.count h2{margin:14px 0 0;font-size:22px}
+.count span{font:700 16px ui-monospace,Menlo,monospace;color:var(--mint)}
+.bar{height:6px;border-radius:9px;background:#ffffff10;overflow:hidden;margin-top:8px}
+.bar i{display:block;height:100%;background:linear-gradient(90deg,var(--mint),var(--blue))}
+footer{margin-top:22px;text-align:center;font-size:12px;color:#5d6888}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<main>
+ <section class="view" id="vTitle">
+  <div class="pic" data-img="title"></div>
+  <div class="ttl"><h1>深夜の実験室</h1><p>― 閉じ込められた夜</p></div>
+  <p class="lead">23時47分、停電した研究棟。選択肢を選んで、一夜を切り抜けよう。あなたの選び方から「実験者タイプ」を診断します。プレイ時間は2〜3分。</p>
+  <div class="stack">
+   <button class="btn primary" id="startBtn">はじめる</button>
+   <button class="btn ghost" id="dexBtn">エンディング図鑑 <span id="dexCnt">0/8</span></button>
+  </div>
+ </section>
+
+ <section class="view" id="vScene" hidden>
+  <div class="pic" id="scPic"></div>
+  <p class="step"><span id="scStep"></span><span>深夜の実験室</span></p>
+  <div class="text" id="scText"></div>
+  <div class="choices" id="scCh"></div>
+ </section>
+
+ <section class="view" id="vResult" hidden>
+  <div class="pic" data-img="dawn" id="resPic"></div>
+  <div id="resBody"></div>
+ </section>
+
+ <section class="view" id="vDex" hidden>
+  <div class="count"><h2>エンディング図鑑</h2><span id="dexCnt2">0/8</span></div>
+  <div class="bar"><i id="dexBar" style="width:0"></i></div>
+  <div class="dex" id="dexGrid"></div>
+  <button class="btn ghost" id="dexBack">タイトルへ</button>
+ </section>
+ <footer>深夜の実験室 ― 閉じ込められた夜</footer>
+</main>
+
+<script>
+{
+// ===== 場面データ（仕様書のまま） =====
+// c: [選択肢の文, 加算, フラグ, 行き先, 次の場面の冒頭に出す一文]
+const SCENES={
+ start:{img:"blackout",place:"停電した実験室",clock:"23:47",
+  text:"23時47分。実験が長引き、気づけば深夜。突然、照明が消えた。研究棟の正面玄関が開かず、スマホの電池は残り8%。朝まで、ここで一夜を過ごすことになりそうだ。",
+  c:[["配電盤を見に行く",{care:1},null,"breaker"],["ドアを叩いて叫ぶ",{action:1},null,"door"],["非常灯がつくまで待つ",{care:2},null,"shelf"]]},
+ breaker:{img:"breaker",place:"配電盤",clock:"23:52",
+  text:"スマホの明かりで配電盤を開けると、ブレーカーが落ちていた。ただし、落ちた理由は分からない。",
+  c:[["ブレーカーを上げる",{action:2},null,"shelf","ブレーカーを上げると、実験室の照明が一部だけ戻った。"],["触らず、懐中電灯を探す",{care:2},null,"shelf"]]},
+ door:{img:"guard",place:"ドアの前",clock:"23:52",
+  text:"「誰かいませんか！」返事はない。ただ、廊下の向こうで何かが動く気配がした。",
+  c:[["もう一度、大きな声で叫ぶ",{action:1},null,"shelf"],["静かに耳を澄ます",{curiosity:2},null,"shelf"]]},
+ shelf:{img:"shelf",place:"薬品棚とドラフト",clock:"0:03",
+  text:"非常灯の薄明かりの中、薬品棚の隣でコトンと音がした。ドラフトチャンバーの中で、有機溶媒の瓶が横倒しになっている。",
+  c:[["ドラフトの扉を下げ、緊急連絡先に知らせる",{care:2,kindness:1},"cleaned","notebook"],["ドラフトから離れて様子を見る",{care:1},null,"notebook"],["離れた場所から記録する",{curiosity:2},null,"notebook"]]},
+ notebook:{img:"notebook",place:"先輩の机",clock:"0:11",
+  text:"机の上に先輩の実験ノート。表紙に「深夜の心得」と書かれている。読めば、脱出の手がかりがあるかもしれない。",
+  c:[["読む",{curiosity:2},"notebook","fog","ページをめくると「屋上の鍵は流し台の下。困ったら警備員さんに声をかけること」と書かれていた。"],["読まない",{care:1,kindness:1},null,"fog","他人のノートは勝手に読まない。表紙をそっと閉じて、机に戻した。"]]},
+ fog:{img:"fog",place:"ドライアイス保管庫",clock:"0:18",
+  text:"ドライアイスの保管庫から、白い霧が床を這ってくる。白いのは冷やされた空気の水滴で、見えない二酸化炭素は床近くにたまる。換気は大丈夫だろうか。",
+  c:[["その場を離れて換気を確認する",{care:2},null,"guard"],["霧の広がり方を観察する",{curiosity:2,action:1},null,"guard"],["近づかないよう表示を出す",{care:1,kindness:1},"saved","guard"]]},
+ guard:{img:"guard",place:"廊下",clock:"0:24",
+  text:"廊下に足音。巡回の警備員だ。ドア越しに声が届く距離まで近づいてくる。",
+  c:[["声をかけて事情を説明する",{kindness:2,action:1},"guard","final"],["メモをドアの下から差し出す",{kindness:1,care:1},"guard","final"],["隠れて様子を観察する",{curiosity:2},null,"final"]]},
+ final:{img:"final",place:"非常口と階段",clock:"0:30",
+  text:"0時30分。夜はまだ長い。どうやってこの夜を終わらせるか、決めるときが来た。",
+  c:[["非常口をこじ開ける",{action:3},"forced","ending"],["朝まで実験を続ける",{curiosity:2,action:1},"experiment","ending"],["屋上へ向かう",{curiosity:1,action:1},"rooftop","ending","@rooftop"],["仮眠を取る",{care:1},"sleep","ending"]]}
+};
+const GUARD_LINE="『正面は点検中です。別の出口まで案内しますよ』。ようやく肩の力が抜けた。";
+const ROOFTOP={yes:"ノートのとおり、流し台の下から屋上の鍵を取り出して、階段を上った。",no:"屋上の鍵がどこにあるか分からない。引き出しを一つずつ探して、ようやく流し台の下で見つけた。"};
+
+// ===== エンディング（優先順位順） =====
+const ENDINGS=[
+ {id:"legend",name:"伝説の夜勤",r:3,test:s=>s.f.cleaned&&s.f.notebook&&s.f.guard&&s.f.experiment,
+  text:"漏れた薬品を隔離して知らせ、ノートを読み、警備員と連携し、実験まで完成させた。一夜で全部やる人は、そういない。"},
+ {id:"radical",name:"暴走ラジカル",r:1,test:s=>s.f.forced,
+  text:"非常口をこじ開けた瞬間、警報が鳴り響いた。行動力は本物。ただし、止める人がいないと暴走する。"},
+ {id:"owl",name:"夜更かし職人",r:2,test:s=>s.f.experiment&&s.p.curiosity>=4,
+  text:"閉じ込められたことを逆手に取り、朝までに実験を完成させた。データは嘘をつかない。"},
+ {id:"savior",name:"救世主",r:2,test:s=>s.f.cleaned&&s.p.kindness>=3,
+  text:"漏れた薬品に気づき、すぐに隔離して知らせた。誰も知らないところで、実験室は守られていた。"},
+ {id:"careful",name:"慎重派の実験者",r:1,test:s=>s.p.care>=6,
+  text:"無理をせず、安全に朝を迎えた。実験は安全が第一。その判断が一番正しい。"},
+ {id:"guard",name:"警備員と朝ごはん",r:1,test:s=>s.f.guard,
+  text:"警備員さんと打ち解け、朝方にコンビニのおにぎりをもらった。人とのつながりが一番の脱出路だった。"},
+ {id:"dream",name:"夢の中の研究者",r:1,test:s=>s.f.sleep,
+  text:"ベンチで仮眠を取り、夢の中で実験の続きを見た。起きたら朝で、答えのヒントまで持ち帰っていた。"},
+ {id:"curious",name:"好奇心の塊",r:1,test:s=>s.f.rooftop,
+  text:"屋上に出ると、満天の星。閉じ込められた夜は、いつの間にか一番の思い出になっていた。"}
+];
+const AXES=[["care","慎重","#6fa8ff"],["curiosity","好奇心","#c79bff"],["action","行動力","#ff8a5c"],["kindness","優しさ","#5ce6c2"]];
+const judge=s=>ENDINGS.find(e=>e.test(s))||null;
+const fresh=()=>({p:{care:0,curiosity:0,action:0,kindness:0},f:{},path:[]});
+function apply(s,ch){const n={p:{...s.p},f:{...s.f},path:s.path.concat(ch[0])};for(const k in ch[1])n.p[k]+=ch[1][k];if(ch[2])n.f[ch[2]]=true;return n}
+
+// ===== 全経路の集計（レア度表示・4軸の最大値・検証用） =====
+const STATS={total:0,count:{},example:{},max:{care:0,curiosity:0,action:0,kindness:0},unjudged:0};
+(function walk(id,s){
+ for(const ch of SCENES[id].c){const n=apply(s,ch);
+  if(ch[3]==="ending"){STATS.total++;for(const k in n.p)STATS.max[k]=Math.max(STATS.max[k],n.p[k]);
+   const e=judge(n);if(!e){STATS.unjudged++;continue}STATS.count[e.id]=(STATS.count[e.id]||0)+1;if(!STATS.example[e.id])STATS.example[e.id]=n.path}
+  else walk(ch[3],n)}
+})("start",fresh());
+window.shinyaStats=STATS;
+
+// ===== 保存 =====
+const LS={get(k,d){try{const v=localStorage.getItem("shinya."+k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem("shinya."+k,JSON.stringify(v))}catch(e){}}};
+let seen=LS.get("endings",{});
+
+// ===== 画面 =====
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const views=["vTitle","vScene","vResult","vDex"];
+function show(v){for(const x of views)$(x).hidden=x!==v;window.scrollTo(0,0)}
+// 画像：assets/<名前>.jpg があれば表示、無ければグラデーションのまま（差し替えは同名のjpgを置くだけ）
+function setPic(el,img,place,clock){
+ el.innerHTML=`<div class="ph ph-${img}" data-place="${esc(place||"")}"></div>`+(clock?`<span class="clock">${clock}</span>`:"");
+ const im=new Image();im.alt="";im.decoding="async";
+ im.onload=()=>{if(im.naturalWidth>0)el.insertBefore(im,el.querySelector(".clock"))};
+ im.src=`assets/${img}.jpg`;
+}
+document.querySelectorAll(".pic[data-img]").forEach(el=>setPic(el,el.dataset.img,el.dataset.img==="title"?"":"夜明け"));
+
+let S=null,step=0,lock=false;
+function start(){S=fresh();step=0;go("start","")}
+function go(id,after){
+ const sc=SCENES[id];step++;
+ if(id==="final"&&S.f.guard)after=after?after+"\n"+GUARD_LINE:GUARD_LINE;
+ setPic($("scPic"),sc.img,sc.place,sc.clock);
+ $("scStep").textContent=`選択 ${step}`;
+ $("scText").innerHTML=(after?`<span class="after">${esc(after)}</span>`:"")+esc(sc.text);
+ $("scCh").innerHTML=sc.c.map((c,i)=>`<button class="choice" data-i="${i}">${esc(c[0])}</button>`).join("");
+ show("vScene");
+ // 次に出る場面の絵を先読み
+ for(const c of sc.c){const nx=SCENES[c[3]];new Image().src=`assets/${nx?nx.img:"dawn"}.jpg`}
+ // 前の画面のタップが次の選択肢に当たらないよう、少しだけ受け付けない
+ lock=true;$("scCh").classList.add("lock");setTimeout(()=>{lock=false;$("scCh").classList.remove("lock")},350);
+ $("scCh").onclick=ev=>{const b=ev.target.closest(".choice");if(!b||lock)return;lock=true;
+  const ch=sc.c[+b.dataset.i];S=apply(S,ch);
+  const aft=ch[4]==="@rooftop"?(S.f.notebook?ROOFTOP.yes:ROOFTOP.no):ch[4]||"";
+  if(ch[3]==="ending")result(aft);else go(ch[3],aft)};
+}
+const stars=n=>"★".repeat(n)+`<i>${"★".repeat(3-n)}</i>`;
+function pageURL(){return location.href.split("#")[0].split("?")[0]}
+function result(after){
+ const e=judge(S)||ENDINGS[ENDINGS.length-1];
+ const isNew=!seen[e.id];if(isNew){const d=new Date();seen[e.id]=`${d.getFullYear()}.${d.getMonth()+1}.${d.getDate()}`;LS.set("endings",seen)}
+ const share=`深夜の実験室に閉じ込められた結果、私は『${e.name}』でした。 #深夜の実験室`;
+ const url=`https://twitter.com/intent/tweet?text=${encodeURIComponent(share)}&url=${encodeURIComponent(pageURL())}`;
+ const cnt=STATS.count[e.id]||0;
+ $("resBody").innerHTML=`
+  <p class="etag">あなたの実験者タイプは${isNew?"（新しいエンディング）":""}</p>
+  <h2 class="ename">${esc(e.name)}</h2>
+  <div class="stars" aria-label="レア度${e.r}">${stars(e.r)}</div>
+  <div class="diag">${after?`<span class="after">${esc(after)}</span>`:""}${esc(e.text)}</div>
+  <div class="axes">${AXES.map(([k,l,c])=>`<div class="ax"><span>${l}</span><span class="tr"><i style="background:${c}" data-w="${Math.round(S.p[k]/STATS.max[k]*100)}"></i></span><b>${S.p[k]}</b></div>`).join("")}</div>
+  <p class="odds">全${STATS.total.toLocaleString()}通りの選び方のうち、この結末になるのは${cnt}通り</p>
+  <div class="stack">
+   <a class="btn xbtn" href="${url}" target="_blank" rel="noopener"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M18.9 2H22l-6.8 7.8L23 22h-6.2l-4.8-6.3L6.4 22H3.3l7.3-8.3L1 2h6.3l4.4 5.8zm-1.1 18h1.7L6.3 3.9H4.5z"/></svg>Xにポスト</a>
+   <div class="row2"><button class="btn primary" id="againBtn">もう一回</button><button class="btn ghost" id="resDex">図鑑 ${Object.keys(seen).length}/8</button></div>
+  </div>`;
+ show("vResult");
+ requestAnimationFrame(()=>requestAnimationFrame(()=>document.querySelectorAll(".ax i").forEach(i=>i.style.width=i.dataset.w+"%")));
+ $("againBtn").onclick=start;$("resDex").onclick=()=>openDex(e.id);
+ updateCount();
+}
+function updateCount(){const n=Object.keys(seen).length;$("dexCnt").textContent=`${n}/8`}
+function openDex(hl){
+ const n=Object.keys(seen).length;$("dexCnt2").textContent=`${n}/8`;$("dexBar").style.width=n/8*100+"%";
+ $("dexGrid").innerHTML=ENDINGS.map(e=>seen[e.id]
+  ?`<div class="dc ${e.id===hl?"new":""}"><div class="s">${"★".repeat(e.r)}</div><div class="n">${esc(e.name)}</div><div class="d">初到達 ${esc(seen[e.id])}</div></div>`
+  :`<div class="dc no"><div class="s">${"★".repeat(e.r)}</div><div class="n">？？？</div><div class="d">未到達</div></div>`).join("");
+ show("vDex");
+}
+$("startBtn").onclick=start;
+$("dexBtn").onclick=()=>openDex();
+$("dexBack").onclick=()=>{updateCount();show("vTitle")};
+document.addEventListener("dblclick",e=>e.preventDefault());
+updateCount();
+}
+</script>
+</body>
+</html>
